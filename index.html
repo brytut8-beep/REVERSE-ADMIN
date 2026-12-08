@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin Panel</title>
+<meta name="claude:search" content="A black and white admin panel for a private Fortnite-style game server. Staff sign in with Discord (checked for server membership and the Developer role or above) plus a password, pick a player, choose a package like Full Locker, V-Bucks, skins, pickaxes or emotes from the real Fortnite catalog, and give or remove them. Includes kick, ban, remove items, a player list and a detailed audit log showing who did what to whom and why. Runs in demo mode until connected to a backend. Sharp angled shapes and bold type.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800;900&display=swap">
+<style>
+:root{--b:#000;--g1:#0d0d0d;--g2:#171717;--g3:#262626;--w:#fff;--mute:#8c8c8c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--b:#000;--w:#fff}}
+:root[data-theme="dark"]{--b:#000;--w:#fff}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--b);color:var(--w);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--w);outline-offset:3px}
+.hide{display:none!important}
+.disp{font-family:Unbounded,"Arial Black",system-ui,sans-serif;font-weight:900;font-style:italic;letter-spacing:-.03em;text-transform:uppercase}
+.cut{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+/* login */
+#login{min-height:100vh;display:grid;align-content:center;justify-items:start;padding:24px clamp(20px,8vw,120px);position:relative;overflow:hidden}
+#login::before{content:"";position:absolute;inset:-50%;background:repeating-linear-gradient(115deg,transparent 0 60px,#ffffff0d 60px 62px);animation:drift 14s linear infinite}
+@keyframes drift{to{transform:translateX(124px)}}
+#login>*{position:relative}
+#login h1{font-size:clamp(56px,16vw,190px);line-height:.85;margin:0 0 28px;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateX(-60px) skewX(-12deg)}}
+#login form{width:100%;max-width:420px;animation:rise .7s .15s cubic-bezier(.2,.8,.2,1) both}
+label{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
+input{width:100%;padding:14px 16px;background:var(--g2);border:0;border-bottom:2px solid var(--g3);border-radius:0;transition:border-color .15s}
+input:focus{outline:none;border-color:var(--w)}
+.btn{cursor:pointer;border:0;padding:15px 26px;font-family:Unbounded,system-ui,sans-serif;font-weight:800;font-size:14px;font-style:italic;text-transform:uppercase;background:var(--w);color:var(--b);transition:transform .12s,background .12s}
+.btn:hover{transform:translateX(4px)}
+.btn.ghost{background:var(--g3);color:var(--w)}
+.btn.sm{padding:10px 16px;font-size:12px}
+.err{min-height:22px;margin-top:10px;font-size:14px}
+/* app shell */
+header{display:flex;align-items:center;gap:6px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--g3);flex-wrap:wrap}
+header .brand{font-size:20px;margin-right:auto}
+header .tab{all:unset;cursor:pointer;padding:9px 16px;font-family:Unbounded,system-ui,sans-serif;font-weight:800;font-size:12px;font-style:italic;text-transform:uppercase;color:var(--mute);transform:skewX(-10deg)}
+header .tab:hover{color:var(--w)}
+header .tab[aria-current=true]{background:var(--w);color:var(--b)}
+header .who{font-size:13px;color:var(--mute);margin-left:14px}
+header .who button{all:unset;cursor:pointer;color:var(--w);text-decoration:underline;margin-left:8px}
+main{padding:clamp(18px,4vw,40px);padding-bottom:140px;max-width:1100px;margin:0 auto}
+h2{font-size:clamp(30px,6vw,56px);margin:0 0 6px;line-height:.95}
+.sub{color:var(--mute);margin:0 0 28px}
+.step{display:flex;align-items:center;gap:12px;margin:32px 0 14px;font-family:Unbounded,system-ui,sans-serif;font-weight:800;font-size:14px;text-transform:uppercase}
+.step i{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--w);color:var(--b);font-style:normal;transform:skewX(-10deg)}
+.search{display:flex;gap:10px;max-width:560px}
+.plist{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pl{cursor:pointer;border:0;background:var(--g2);padding:12px 18px;text-align:left}
+.pl:hover{background:var(--g3)}
+.pl b{display:block;font-size:16px}
+.pl small{color:var(--mute)}
+.pl.on{background:var(--w);color:var(--b)}
+.pl.on small{color:#444}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cat{cursor:pointer;border:0;background:var(--g2);padding:22px 16px;display:flex;flex-direction:column;gap:14px;align-items:flex-start;transition:background .15s,transform .15s}
+.cat:hover{background:var(--g3);transform:translateY(-3px)}
+.cat svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square}
+.cat span{font-family:Unbounded,system-ui,sans-serif;font-weight:800;font-size:13px;text-transform:uppercase;font-style:italic}
+.cat.on{background:var(--w);color:var(--b)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.it{cursor:pointer;border:0;background:var(--g2);aspect-ratio:1.15;padding:16px;display:flex;align-items:flex-end;text-align:left;font-family:Unbounded,system-ui,sans-serif;font-weight:800;font-size:18px;font-style:italic;position:relative;transition:background .15s}
+.it::before{content:"";position:absolute;top:0;right:0;width:46%;height:100%;background:linear-gradient(115deg,transparent 40%,#ffffff12 40% 60%,transparent 60%)}
+.it:hover{background:var(--g3)}
+.it.on{background:var(--w);color:var(--b)}
+.it.on::before{background:linear-gradient(115deg,transparent 40%,#00000014 40% 60%,transparent 60%)}
+.vb{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+.vb .it{aspect-ratio:auto;min-width:130px;padding:22px 18px}
+.vb input{width:170px;background:var(--g2)}
+.custom{margin-top:18px;max-width:420px}
+/* action bar */
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--w);color:var(--b);display:flex;align-items:center;gap:14px;padding:14px clamp(16px,4vw,40px);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));flex-wrap:wrap;z-index:5}
+#sum{flex:1;min-width:180px;font-family:Unbounded,system-ui,sans-serif;font-weight:800;font-size:15px;font-style:italic;text-transform:uppercase}
+#sum small{display:block;font-family:system-ui,sans-serif;font-style:normal;text-transform:none;font-weight:500;color:#555;margin-top:2px;font-size:13px}
+#bar .btn{background:var(--b);color:var(--w)}
+#bar .btn.ghost{background:transparent;color:var(--b);box-shadow:inset 0 0 0 2px var(--b)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--g3);white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+.act{padding:2px 9px;font-weight:700;background:var(--g3)}
+.act.give{background:var(--w);color:var(--b)}
+.demo{background:var(--g2);color:var(--mute);font-size:13px;padding:10px 14px;margin-bottom:24px;border-left:3px solid var(--w)}
+.it.has{padding:0;aspect-ratio:1;overflow:hidden;background:var(--g2)}
+.it.has::before{display:none}
+.it.has img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.it.has span{position:relative;width:100%;padding:28px 10px 10px;background:linear-gradient(transparent,#000d);color:var(--w);font-size:12px}
+.it.has.on{background:var(--g2);color:var(--w);outline:3px solid var(--w);outline-offset:-3px}
+.vb .it{align-items:center}
+.vbi{width:26px;height:26px;margin-right:10px}
+.srch{max-width:420px;margin-bottom:16px}
+.pkgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.pkg{cursor:pointer;border:0;background:var(--g2);text-align:left;padding:0;display:flex;flex-direction:column;transition:background .15s,transform .15s}
+.pkg:hover{background:var(--g3);transform:translateY(-3px)}
+.pkg h4{margin:0;padding:16px;font-family:Unbounded,system-ui,sans-serif;font-weight:800;font-size:15px;font-style:italic;text-transform:uppercase;border-bottom:1px solid var(--g3)}
+.pkg ul{margin:0;padding:14px 16px 18px 34px;color:var(--mute);font-size:14px;line-height:1.7;flex:1}
+.pkg.on{background:var(--w);color:var(--b)}
+.pkg.on h4{border-color:#ccc}
+.pkg.on ul{color:#333}
+.ed{background:var(--g2);padding:20px;margin-top:18px;max-width:520px}
+label.ck{display:flex;gap:10px;align-items:center;color:var(--w);font-size:15px;margin:12px 0 0}
+.ed input[type=checkbox]{width:auto;accent-color:#fff}
+#picker p .btn{margin-right:8px}
+#pstrip{padding-bottom:26px;margin-bottom:26px;border-bottom:1px solid var(--g3)}
+select{padding:14px 16px;background:var(--g2);border:0;border-bottom:2px solid var(--g3);border-radius:0;color:var(--w);font:inherit;margin-top:12px;display:block}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.note{margin-top:16px;min-height:24px;font-weight:700}
+.btn.ghost.on{background:var(--w);color:var(--b)}
+.pkg h4{border-bottom:0;padding:30px 18px}
+.act.kick,.act.ban{background:var(--g3);color:var(--w);outline:1px solid var(--w)}
+.mute{color:var(--mute)}
+@media (max-width:760px){.cats{grid-template-columns:repeat(2,1fr)}header .who{width:100%;margin:0}}
+@media (prefers-reduced-motion:reduce){#login::before,#login h1,#login form{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1 class="disp">Admin</h1>
+  <form onsubmit="return false">
+    <button class="btn cut" id="discord" type="button" style="width:100%">Sign in with Discord</button>
+    <label for="u">Username (your Discord name)</label>
+    <input id="u" readonly placeholder="Fills in after Discord sign-in">
+    <label for="p">Password</label>
+    <input id="p" type="password" autocomplete="current-password">
+    <div class="err" id="lerr" role="alert"></div>
+    <button class="btn cut" id="loginBtn" style="width:100%">Sign in</button>
+  </form>
+</section>
+
+<div id="app" class="hide">
+  <header>
+    <div class="brand disp">Admin</div>
+    <button class="tab" data-tab="give" aria-current="true">Give</button>
+    <button class="tab" data-tab="mod">Mod</button>
+    <button class="tab" data-tab="players">Players</button>
+    <button class="tab" data-tab="logs">Log</button>
+    <div class="who"><span id="whoName"></span><button id="logout">Sign out</button></div>
+  </header>
+  <main>
+    <div class="demo" id="demoBar">Demo mode. Nothing here touches a real game yet. Set <code>API_BASE</code> in the script to connect your backend.</div>
+
+    <div id="pstrip">
+      <div class="step" style="margin-top:0">Player</div>
+      <div class="search"><input id="q" placeholder="Type a username"><button class="btn sm cut" id="find">Search</button></div>
+      <div class="plist" id="plist"></div>
+    </div>
+
+    <section id="tab-give">
+      <h2 class="disp">Give stuff</h2>
+      <p class="sub">Pick a player, pick a type, pick the item.</p>
+
+      
+
+      <div class="step"><i>1</i>Type</div>
+      <div class="cats" id="cats"></div>
+
+      <div class="step"><i>2</i><span id="s3">Item</span></div>
+      <div id="picker"></div>
+    </section>
+
+    <section id="tab-mod" class="hide">
+      <h2 class="disp">Mod</h2>
+      <p class="sub">Kick, ban, or take items away. Pick a player above first.</p>
+      <div class="step" style="margin-top:0">Kick or ban</div>
+      <input id="reason" class="srch" placeholder="Reason (shown in the log)">
+      <select id="banlen" aria-label="Ban length"><option value="0">Ban: permanent</option><option value="1">Ban: 1 day</option><option value="7">Ban: 7 days</option><option value="30">Ban: 30 days</option></select>
+      <div class="btns"><button class="btn ghost cut" id="kick">Kick</button><button class="btn cut" id="ban">Ban</button></div>
+      <div class="note" id="mmsg" role="status"></div>
+      <div class="step">Remove items</div>
+      <div class="btns" id="rmcats" style="margin-top:0"></div>
+      <input id="rmq" class="srch" placeholder="Search by name" style="margin-top:16px">
+      <div id="rgw"></div>
+      <div class="btns"><button class="btn cut" id="rmgo">Remove item</button></div>
+      <div class="note" id="rmsg" role="status"></div>
+    </section>
+
+    <section id="tab-players" class="hide">
+      <h2 class="disp">Players</h2>
+      <p class="sub">Everyone on the server.</p>
+      <div class="tw"><table><thead><tr><th>Name</th><th>Account ID</th><th>V-Bucks</th><th>Items</th></tr></thead><tbody id="ptable"></tbody></table></div>
+    </section>
+
+    <section id="tab-logs" class="hide">
+      <h2 class="disp">Log</h2>
+      <p class="sub">Every give, remove, kick and ban: who did it, to whom, and why.</p>
+      <div class="btns" id="lf" style="margin-top:0"></div>
+      <input id="lq" class="srch" placeholder="Filter by staff, player, item or reason" style="margin-top:16px">
+      <div class="tw"><table><thead><tr><th>Time</th><th>Action</th><th>What happened</th><th>Reason</th></tr></thead><tbody id="ltable"></tbody></table></div>
+      <p class="sub" id="lempty">Nothing yet. Give an item or ban someone and it shows up here.</p>
+    </section>
+  </main>
+
+  <div id="bar" class="hide">
+    <div id="sum"></div>
+    <button class="btn ghost cut" id="remove">Remove</button>
+    <button class="btn cut" id="give">Give</button>
+  </div>
+</div>
+
+<script>
+// ---- CONNECT YOUR BACKEND HERE ----
+// Leave API_BASE empty for demo mode. Later set it to e.g. "https://your-backend.com".
+// Routes expected (JSON, Bearer token):
+//   POST /admin/login         {username, password, discordToken}   -> {token, username, role}
+//   (the SERVER must re-check the Discord token itself: server membership + Developer role or above)
+//   GET  /admin/players?q=    -> [{accountId, username, vbucks, items}]
+//   POST /admin/give-vbucks   {accountId, amount}                  -> {success:true}
+//   POST /admin/remove-vbucks {accountId, amount}                  -> {success:true}
+//   POST /admin/give-item     {accountId, itemId, category}        -> {success:true}
+//   POST /admin/remove-item   {accountId, itemId, category}        -> {success:true}
+//   GET  /admin/logs          -> [{at, admin, action, username, what, reason}]   action: give|remove|kick|ban
+//   (set "admin" on the server from the logged-in staff token, never from the request body)
+//   POST /admin/give-package  {accountId, packageId, name, all:["skins","pickaxes","emotes"], items:[itemIds]} -> {success:true}
+//   POST /admin/remove-package (same body)
+//   POST /admin/kick          {accountId, reason}                  -> {success:true}
+//   POST /admin/ban           {accountId, reason, days}  (days 0 = permanent) -> {success:true}
+// The skins, pickaxes and emotes (with icons) load live from the public Fortnite-API
+// when this page is hosted on your own site. Item IDs look like AthenaCharacter:CID_028_Athena_Commando_F
+const API_BASE = "";
+
+// ---- DISCORD SIGN-IN SETTINGS (fill these in) ----
+// 1. Make an app at discord.com/developers/applications and copy its Client ID.
+// 2. In OAuth2 > Redirects, add the exact address where this page is hosted.
+// 3. In Discord, turn on Developer Mode (Settings > Advanced). Right-click the Project Reverse
+//    server > Copy Server ID, and right-click each role > Copy Role ID.
+// roleIds must hold the Developer role AND every role above it.
+const DISCORD = {
+  clientId: "",
+  guildId: "",
+  roleIds: [],
+  redirect: location.origin + location.pathname
+};
+let D = null; // verified Discord member: {name, id, token, exp}
+
+// Simple names on the left, real game item IDs on the right. Edit these to match your game version.
+const ITEMS = {
+  skins:    [["Ghost","AthenaCharacter:CID_Ghost"],["Blaze","AthenaCharacter:CID_Blaze"],["Viper","AthenaCharacter:CID_Viper"],["Nova","AthenaCharacter:CID_Nova"],["Frost","AthenaCharacter:CID_Frost"],["Rogue","AthenaCharacter:CID_Rogue"],["Titan","AthenaCharacter:CID_Titan"],["Shade","AthenaCharacter:CID_Shade"]],
+  pickaxes: [["Axe","AthenaPickaxe:Pickaxe_Axe"],["Pick","AthenaPickaxe:Pickaxe_Pick"],["Blade","AthenaPickaxe:Pickaxe_Blade"],["Hammer","AthenaPickaxe:Pickaxe_Hammer"],["Bat","AthenaPickaxe:Pickaxe_Bat"],["Spike","AthenaPickaxe:Pickaxe_Spike"]],
+  emotes:   [["Dance","AthenaDance:EID_Dance"],["Wave","AthenaDance:EID_Wave"],["Floss","AthenaDance:EID_Floss"],["Clap","AthenaDance:EID_Clap"],["Flex","AthenaDance:EID_Flex"],["Spin","AthenaDance:EID_Spin"]]
+};
+const VB_AMOUNTS = [500, 1000, 2800, 5000, 13500];
+const CATS = [
+  ["packages","Packages",'<svg viewBox="0 0 40 40"><path d="M6 14l14-8 14 8v16l-14 8-14-8zM6 14l14 8 14-8M20 22v16"/></svg>'],
+  ["vbucks","V-Bucks",'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><path d="M12 13l8 15 8-15"/></svg>'],
+  ["skins","Skins",'<svg viewBox="0 0 40 40"><circle cx="20" cy="11" r="6"/><path d="M8 36c0-9 5-14 12-14s12 5 12 14z"/></svg>'],
+  ["pickaxes","Pickaxes",'<svg viewBox="0 0 40 40"><path d="M6 14c8-9 20-9 28 0M20 10v26"/></svg>'],
+  ["emotes","Emotes",'<svg viewBox="0 0 40 40"><circle cx="20" cy="8" r="4"/><path d="M20 14v12M8 18l12 4 12-8M14 36l6-10 6 10"/></svg>']
+];
+const demoPlayers = [{accountId:"a1f3c9",username:"Kyro",vbucks:1500,items:12},{accountId:"b72e04",username:"Nova",vbucks:0,items:8},{accountId:"c9d815",username:"Ember",vbucks:8200,items:31},{accountId:"d40a7b",username:"Rift",vbucks:300,items:5}];
+let token = "", me = "", demoLogs = [];
+let S = {player:null, cat:"packages", item:null, amount:null, pkg:null, q:"", n:60};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cut = "cut";
+
+async function api(method, path, body){
+  if(!API_BASE) return demo(path, body);
+  const r = await fetch(API_BASE + path, {method, headers:{"Content-Type":"application/json", Authorization:"Bearer " + token}, body: body ? JSON.stringify(body) : undefined});
+  if(r.status === 401 && token) $("logout").click();
+  if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error || "Request failed (" + r.status + ")");
+  return r.json();
+}
+function demo(path, b){
+  const log = (action, what, p, reason) => demoLogs.unshift({at:new Date().toISOString(), admin:me, action, username:p.username, what, reason:reason || ""});
+  if(path.startsWith("/admin/login")) return {token:"demo", username:b.username, role:"admin"};
+  if(path.startsWith("/admin/players")){
+    const q = (new URLSearchParams(path.split("?")[1]||"").get("q")||"").toLowerCase();
+    return demoPlayers.filter(p => !q || p.username.toLowerCase().includes(q) || p.accountId.includes(q));
+  }
+  if(path === "/admin/logs") return demoLogs;
+  if(["kick","ban"].some(a => path === "/admin/" + a)){
+    const t = demoPlayers.find(x => x.accountId === b.accountId), a = path.slice(7);
+    log(a, a === "ban" ? (b.days ? b.days + " day ban" : "Permanent ban") : "Kicked", t, b.reason);
+    return {success:true};
+  }
+  const p = demoPlayers.find(x => x.accountId === b.accountId), give = path.includes("give");
+  if(path.includes("package")){ log(give?"give":"remove", "Package: " + b.name, p); }
+  else if(path.includes("vbucks")){ p.vbucks = Math.max(0, p.vbucks + (give ? b.amount : -b.amount)); log(give?"give":"remove", b.amount + " V-Bucks", p); }
+  else { p.items = Math.max(0, p.items + (give ? 1 : -1)); log(give?"give":"remove", b.itemId.split(":").pop(), p); }
+  return {success:true};
+}
+$("demoBar").classList.toggle("hide", !!API_BASE);
+
+/* login */
+/* login: shared case-sensitive password (stored as a SHA-256 hash, not plain text) */
+const CRED_HASH = "a2ce60186b73ecde79c944e3672d76f64c5441a719ab890fbd8089332fb9b3da";
+async function sha(t){
+  try{ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  catch(e){ return ""; }
+}
+$("loginBtn").onclick = async () => {
+  const username = D ? D.name : "", password = $("p").value;
+  if(!D){ $("lerr").textContent = "Sign in with Discord first."; return; }
+  if(!password){ $("lerr").textContent = "Enter the password."; return; }
+  if(await sha(password) !== CRED_HASH){ $("lerr").textContent = "Wrong password."; return; }
+  try{
+    const r = await api("POST", "/admin/login", {username, password, discordToken:D.token});
+    try{ localStorage.setItem("adm_session", JSON.stringify({h:CRED_HASH, u:r.username, t:r.token, id:D.id, dt:D.token, exp:D.exp})); }catch(e){}
+    token = r.token; me = r.username; $("whoName").textContent = me;
+    $("login").classList.add("hide"); $("app").classList.remove("hide"); $("bar").classList.remove("hide");
+    $("lerr").textContent = ""; $("p").value = "";
+    renderCats(); renderPicker(); renderSum();
+  }catch(e){ $("lerr").textContent = e.message; }
+};
+$("logout").onclick = () => { try{ localStorage.removeItem("adm_session"); }catch(e){} D = null; $("u").value = ""; token = ""; S = {player:null, cat:"packages", item:null, amount:null, pkg:null, q:"", n:60}; $("plist").innerHTML = ""; $("app").classList.add("hide"); $("bar").classList.add("hide"); $("login").classList.remove("hide"); };
+["u","p"].forEach(id => $(id).addEventListener("keydown", e => { if(e.key === "Enter") $("loginBtn").click(); }));
+$("q").addEventListener("keydown", e => { if(e.key === "Enter") $("find").click(); });
+
+/* tabs */
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.removeAttribute("aria-current"));
+  b.setAttribute("aria-current", "true");
+  ["give","mod","players","logs"].forEach(t => $("tab-"+t).classList.toggle("hide", t !== b.dataset.tab));
+  $("pstrip").classList.toggle("hide", !["give","mod"].includes(b.dataset.tab));
+  $("bar").classList.toggle("hide", b.dataset.tab !== "give");
+  if(b.dataset.tab === "mod") renderMod();
+  if(b.dataset.tab === "players") loadPlayers();
+  if(b.dataset.tab === "logs") loadLogs();
+});
+
+/* step 1: player */
+$("find").onclick = async () => {
+  try{
+    const list = await api("GET", "/admin/players?q=" + encodeURIComponent($("q").value.trim()));
+    $("plist").innerHTML = list.length ? list.map(p => '<button class="pl cut'+(S.player&&S.player.accountId===p.accountId?" on":"")+'" data-id="'+esc(p.accountId)+'" data-name="'+esc(p.username)+'"><b>'+esc(p.username)+'</b><small>'+esc(p.accountId)+'</small></button>').join("") : '<p class="sub">No player found. Check the spelling or try their account ID.</p>';
+    $("plist").querySelectorAll(".pl").forEach(b => b.onclick = () => { S.player = {accountId:b.dataset.id, username:b.dataset.name}; $("plist").querySelectorAll(".pl").forEach(x => x.classList.toggle("on", x === b)); renderSum(); });
+  }catch(e){ flash(e.message); }
+};
+
+/* step 2: type */
+function renderCats(){
+  $("cats").innerHTML = CATS.map(c => '<button class="cat cut'+(S.cat===c[0]?" on":"")+'" data-c="'+c[0]+'">'+c[2]+'<span>'+c[1]+'</span></button>').join("");
+  $("cats").querySelectorAll(".cat").forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.item = null; S.amount = null; S.q = ""; S.n = 60; renderCats(); renderPicker(); renderSum(); });
+}
+
+/* step 3: picker */
+function renderPicker(){
+  const p = $("picker");
+  if(S.cat === "packages") return renderPkgs(p);
+  if(S.cat === "vbucks"){
+    $("s3").textContent = "Amount";
+    p.innerHTML = '<div class="vb">' + VB_AMOUNTS.map(a => '<button class="it cut'+(S.amount===a?" on":"")+'" data-a="'+a+'"><img class="vbi" alt="" src="https://fortnite-api.com/images/vbuck.png" onerror="this.remove()">'+a.toLocaleString()+'</button>').join("") + '<input id="cust" type="number" min="1" placeholder="Other amount" value="'+(VB_AMOUNTS.includes(S.amount)||!S.amount?"":S.amount)+'"></div>';
+    p.querySelectorAll(".it").forEach(b => b.onclick = () => { S.amount = +b.dataset.a; renderPicker(); renderSum(); });
+    $("cust").oninput = e => { S.amount = parseInt(e.target.value) || null; p.querySelectorAll(".it").forEach(x => x.classList.toggle("on", +x.dataset.a === S.amount)); renderSum(); };
+  }else{
+    $("s3").textContent = CATS.find(c => c[0] === S.cat)[1].slice(0,-1) === "Pickaxe" ? "Pickaxe" : CATS.find(c => c[0] === S.cat)[1].replace(/s$/,"");
+    p.innerHTML = '<input id="srch" class="srch" placeholder="Search by name" value="'+esc(S.q)+'"><div id="gw"></div>';
+    $("srch").oninput = e => { S.q = e.target.value; S.n = 60; drawGrid(); };
+    drawGrid();
+  }
+}
+
+/* action bar */
+function what(){
+  if(S.cat === "packages") return S.pkg ? "Package: " + S.pkg.name : null;
+  if(S.cat === "vbucks") return S.amount ? S.amount.toLocaleString() + " V-Bucks" : null;
+  const it = (CAT[S.cat] || []).find(x => x.id === S.item); return it ? it.n : null;
+}
+function renderSum(note){
+  const w = what();
+  $("sum").innerHTML = (S.player ? esc(S.player.username) : "No player") + " · " + (w ? esc(w) : "Nothing picked") + '<small>' + esc(note || (!S.player ? "Search and select a player." : !w ? "Pick what to give." : "Ready.")) + '</small>';
+}
+function flash(t){ renderSum(t); }
+async function act(kind){
+  const w = what();
+  if(!S.player) return flash("Select a player first.");
+  if(!w) return flash("Pick something first.");
+  try{
+    if(S.cat === "packages") await api("POST", "/admin/" + kind + "-package", {accountId:S.player.accountId, packageId:S.pkg.id, name:S.pkg.name, all:S.pkg.all, items:S.pkg.items});
+    else if(S.cat === "vbucks") await api("POST", "/admin/" + kind + "-vbucks", {accountId:S.player.accountId, amount:S.amount});
+    else await api("POST", "/admin/" + kind + "-item", {accountId:S.player.accountId, itemId:S.item, category:S.cat});
+    flash((kind === "give" ? "Gave " : "Removed ") + w + (kind === "give" ? " to " : " from ") + S.player.username + ".");
+  }catch(e){ flash(e.message); }
+}
+$("give").onclick = () => act("give");
+$("remove").onclick = () => act("remove");
+
+/* real Fortnite catalog (skins, pickaxes, emotes + icons) */
+const TYPES = {AthenaCharacter:"skins", AthenaPickaxe:"pickaxes", AthenaDance:"emotes"};
+const fallback = () => ({skins:ITEMS.skins.map(x => ({n:x[0], id:x[1]})), pickaxes:ITEMS.pickaxes.map(x => ({n:x[0], id:x[1]})), emotes:ITEMS.emotes.map(x => ({n:x[0], id:x[1]}))});
+let CAT = fallback(), catalogLive = false;
+async function loadCatalog(){
+  try{
+    const r = await fetch("https://fortnite-api.com/v2/cosmetics/br");
+    const d = (await r.json()).data, out = {skins:[], pickaxes:[], emotes:[]};
+    d.forEach(c => {
+      const k = TYPES[c.type && c.type.backendValue];
+      if(k && c.name && c.name !== "TBD" && c.images && (c.images.smallIcon || c.images.icon)) out[k].push({n:c.name, id:c.type.backendValue + ":" + c.id, img:c.images.smallIcon || c.images.icon});
+    });
+    Object.values(out).forEach(l => l.sort((a,b) => a.n.localeCompare(b.n)));
+    if(out.skins.length){ CAT = out; catalogLive = true; }
+  }catch(e){}
+  if(S.cat !== "packages" && S.cat !== "vbucks") renderPicker();
+  if(!$("tab-mod").classList.contains("hide")) renderMod();
+}
+function drawGrid(st, id, on){
+  st = st || S; id = id || "gw"; on = on || renderSum;
+  const w = $(id), q = st.q.toLowerCase(), list = CAT[st.cat].filter(x => x.n.toLowerCase().includes(q));
+  w.innerHTML = (list.length ? '<div class="grid">' + list.slice(0, st.n).map(x => '<button class="it has cut'+(st.item===x.id?" on":"")+'" data-id="'+esc(x.id)+'">'+(x.img ? '<img loading="lazy" alt="" src="'+esc(x.img)+'">' : '')+'<span>'+esc(x.n)+'</span></button>').join("") + '</div>' : '<p class="sub">Nothing matches that search.</p>')
+    + (list.length > st.n ? '<p style="margin-top:16px"><button class="btn sm ghost cut" data-more="1">Show more ('+(list.length - st.n)+' left)</button></p>' : '')
+    + (catalogLive ? '' : '<p class="sub" style="margin-top:16px">Showing a few sample items. The full Fortnite list with icons loads when this page is hosted on your own site.</p>');
+  w.querySelectorAll(".it").forEach(b => b.onclick = () => { st.item = b.dataset.id; w.querySelectorAll(".it").forEach(x => x.classList.toggle("on", x === b)); on(); });
+  const m = w.querySelector("[data-more]"); if(m) m.onclick = () => { st.n += 60; drawGrid(st, id, on); };
+}
+
+/* packages (Full Locker, donator tiers, etc.) */
+const DEF = [
+  {id:"full-locker", name:"Full Locker", all:["skins","pickaxes","emotes"], items:[]},
+  {id:"sweaty", name:"Sweaty Donator", all:[], items:[]},
+  {id:"og", name:"OG Donator", all:[], items:[]},
+  {id:"goated", name:"Goated Donator", all:[], items:[]},
+  {id:"beta", name:"Beta Testing", all:[], items:[]},
+  {id:"gamer", name:"Gamer Tier", all:[], items:[]}
+];
+let PK = DEF;
+try{ const sv = localStorage.getItem("pkgs"); if(sv) PK = JSON.parse(sv); }catch(e){}
+const savePK = () => { try{ localStorage.setItem("pkgs", JSON.stringify(PK)); }catch(e){} };
+const NM = {skins:"Every skin", pickaxes:"Every pickaxe", emotes:"Every emote"};
+function inc(k){
+  const l = k.all.map(a => NM[a]);
+  
+  if(k.items.length) l.push(k.items.length + " extra item" + (k.items.length > 1 ? "s" : ""));
+  return l.length ? l : ["Role only"];
+}
+function renderPkgs(p){
+  $("s3").textContent = "Package";
+  p.innerHTML = '<div class="pkgs">' + PK.map(k => '<button class="pkg cut'+(S.pkg && S.pkg.id === k.id ? " on" : "")+'" data-id="'+esc(k.id)+'"><h4>'+esc(k.name)+'</h4></button>').join("") + '</div><p style="margin-top:16px"><button class="btn sm ghost cut" id="newpk">New package</button><button class="btn sm ghost cut" id="editpk">Edit selected</button></p><div id="ed"></div>';
+  p.querySelectorAll(".pkg").forEach(b => b.onclick = () => { S.pkg = PK.find(k => k.id === b.dataset.id); p.querySelectorAll(".pkg").forEach(x => x.classList.toggle("on", x === b)); renderSum(); });
+  $("newpk").onclick = () => editor(null);
+  $("editpk").onclick = () => S.pkg ? editor(S.pkg) : flash("Select a package first.");
+}
+function editor(k){
+  const isNew = !k, d = k || {id:"", name:"", all:[], items:[]};
+  $("ed").innerHTML = '<div class="ed"><label for="pn" style="margin-top:0">Package name</label><input id="pn" value="'+esc(d.name)+'">'
+    + ["skins","pickaxes","emotes"].map(a => '<label class="ck"><input type="checkbox" data-a="'+a+'"'+(d.all.includes(a) ? " checked" : "")+'>'+NM[a]+'</label>').join("")
+    + ''
+    + '<label for="pi">Extra item IDs (comma separated)</label><input id="pi" value="'+esc(d.items.join(", "))+'">'
+    + '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn sm cut" id="svpk">Save package</button>' + (isNew ? '' : '<button class="btn sm ghost cut" id="dlpk">Delete</button>') + '</div></div>';
+  $("svpk").onclick = () => {
+    const name = $("pn").value.trim();
+    if(!name) return flash("Give the package a name.");
+    const o = {id:d.id || name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString(36), name, all:[...$("ed").querySelectorAll("[data-a]")].filter(c => c.checked).map(c => c.dataset.a), items:$("pi").value.split(",").map(x => x.trim()).filter(Boolean)};
+    PK = isNew ? PK.concat(o) : PK.map(x => x.id === d.id ? o : x);
+    S.pkg = o; savePK(); renderPicker(); renderSum();
+  };
+  if(!isNew) $("dlpk").onclick = () => { PK = PK.filter(x => x.id !== d.id); S.pkg = null; savePK(); renderPicker(); renderSum(); };
+}
+loadCatalog();
+
+/* mod: kick, ban, remove items */
+const note = (id, t) => { $(id).textContent = t; };
+const need = id => { if(!S.player){ note(id, "Pick a player above first."); return false; } return true; };
+let M = {cat:"skins", q:"", n:60, item:null}, banArm = 0;
+function renderMod(){
+  $("rmcats").innerHTML = ["skins","pickaxes","emotes"].map(c => '<button class="btn sm ghost cut'+(M.cat === c ? " on" : "")+'" data-c="'+c+'">'+c[0].toUpperCase()+c.slice(1)+'</button>').join("");
+  $("rmcats").querySelectorAll("button").forEach(b => b.onclick = () => { M = {cat:b.dataset.c, q:"", n:60, item:null}; $("rmq").value = ""; renderMod(); });
+  drawGrid(M, "rgw", () => {});
+}
+$("rmq").oninput = e => { M.q = e.target.value; M.n = 60; drawGrid(M, "rgw", () => {}); };
+$("kick").onclick = async () => {
+  if(!need("mmsg")) return;
+  try{ await api("POST", "/admin/kick", {accountId:S.player.accountId, reason:$("reason").value.trim()}); note("mmsg", "Kicked " + S.player.username + "."); }
+  catch(e){ note("mmsg", e.message); }
+};
+$("ban").onclick = async () => {
+  if(!need("mmsg")) return;
+  const btn = $("ban");
+  if(!banArm){ btn.textContent = "Click again to ban"; banArm = setTimeout(() => { banArm = 0; btn.textContent = "Ban"; }, 3000); return; }
+  clearTimeout(banArm); banArm = 0; btn.textContent = "Ban";
+  const days = parseInt($("banlen").value) || 0;
+  try{ await api("POST", "/admin/ban", {accountId:S.player.accountId, reason:$("reason").value.trim(), days}); note("mmsg", "Banned " + S.player.username + (days ? " for " + days + " day" + (days > 1 ? "s" : "") : " permanently") + "."); }
+  catch(e){ note("mmsg", e.message); }
+};
+$("rmgo").onclick = async () => {
+  if(!need("rmsg")) return;
+  if(!M.item) return note("rmsg", "Pick an item first.");
+  try{
+    await api("POST", "/admin/remove-item", {accountId:S.player.accountId, itemId:M.item, category:M.cat});
+    const it = CAT[M.cat].find(x => x.id === M.item);
+    note("rmsg", "Removed " + (it ? it.n : M.item) + " from " + S.player.username + ".");
+  }catch(e){ note("rmsg", e.message); }
+};
+
+/* tables */
+async function loadPlayers(){
+  const l = await api("GET", "/admin/players?q=");
+  $("ptable").innerHTML = l.map(p => '<tr><td>'+esc(p.username)+'</td><td>'+esc(p.accountId)+'</td><td>'+Number(p.vbucks).toLocaleString()+'</td><td>'+p.items+'</td></tr>').join("");
+}
+let LOGS = [], LF = {f:"all", q:""};
+const FILT = [["all","All"],["give","Gives"],["remove","Removes"],["kick","Kicks"],["ban","Bans"]];
+function sentence(x){
+  const a = esc(x.admin), pl = esc(x.username), w = esc(x.what);
+  if(x.action === "give") return '<b>'+a+'</b> gave <b>'+w+'</b> to <b>'+pl+'</b>';
+  if(x.action === "remove") return '<b>'+a+'</b> removed <b>'+w+'</b> from <b>'+pl+'</b>';
+  if(x.action === "kick") return '<b>'+a+'</b> kicked <b>'+pl+'</b>';
+  if(x.action === "ban") return '<b>'+a+'</b> banned <b>'+pl+'</b> <span class="mute">('+w+')</span>';
+  return '<b>'+a+'</b> '+esc(x.action)+' <b>'+pl+'</b> <span class="mute">('+w+')</span>';
+}
+async function loadLogs(){ LOGS = await api("GET", "/admin/logs"); drawLogs(); }
+function drawLogs(){
+  $("lf").innerHTML = FILT.map(f => '<button class="btn sm ghost cut'+(LF.f === f[0] ? " on" : "")+'" data-f="'+f[0]+'">'+f[1]+'</button>').join("");
+  $("lf").querySelectorAll("button").forEach(b => b.onclick = () => { LF.f = b.dataset.f; drawLogs(); });
+  const q = LF.q.toLowerCase();
+  const l = LOGS.filter(x => (LF.f === "all" || x.action === LF.f) && (!q || [x.admin, x.username, x.what, x.reason].join(" ").toLowerCase().includes(q)));
+  $("lempty").classList.toggle("hide", l.length > 0);
+  $("lempty").textContent = LOGS.length ? "Nothing matches that filter." : "Nothing yet. Give an item or ban someone and it shows up here.";
+  $("ltable").innerHTML = l.map(x => '<tr><td>'+new Date(x.at).toLocaleString()+'</td><td><span class="act '+esc(x.action)+'">'+esc(x.action)+'</span></td><td style="white-space:normal">'+sentence(x)+'</td><td style="white-space:normal">'+(x.reason ? esc(x.reason) : "&mdash;")+'</td></tr>').join("");
+}
+$("lq").oninput = e => { LF.q = e.target.value; drawLogs(); };
+
+/* Discord sign-in */
+const dLive = () => !!(DISCORD.clientId && DISCORD.guildId && DISCORD.roleIds.length);
+async function discordVerify(tok){
+  let r;
+  try{ r = await fetch("https://discord.com/api/v10/users/@me/guilds/" + DISCORD.guildId + "/member", {headers:{Authorization:"Bearer " + tok}}); }
+  catch(e){ throw new Error("Could not reach Discord. Try again."); }
+  if(r.status === 401) throw new Error("Discord sign-in expired. Sign in again.");
+  if(!r.ok) throw new Error("You are not in the Project Reverse server.");
+  const m = await r.json();
+  if(!(m.roles || []).some(id => DISCORD.roleIds.includes(id))) throw new Error("You need the Developer role or above.");
+  return {name: m.nick || (m.user && (m.user.global_name || m.user.username)) || "Staff", id: m.user ? m.user.id : ""};
+}
+$("discord").onclick = () => {
+  $("lerr").textContent = "";
+  if(!dLive()){ D = {name:"Demo Developer", id:"0", token:"", exp:0}; $("u").value = D.name; $("lerr").textContent = "Demo: Discord is not connected yet, so this pretends to be a Developer."; return; }
+  const st = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+  try{ sessionStorage.setItem("d_state", st); }catch(e){}
+  location.href = "https://discord.com/oauth2/authorize?response_type=token&client_id=" + encodeURIComponent(DISCORD.clientId) + "&scope=" + encodeURIComponent("identify guilds.members.read") + "&redirect_uri=" + encodeURIComponent(DISCORD.redirect) + "&state=" + st;
+};
+
+/* Discord return + stay signed in (Discord is re-checked on every visit) */
+(async () => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if(h.get("access_token")){
+    const tok = h.get("access_token"), st = h.get("state"), exp = Date.now() + (+h.get("expires_in") || 0) * 1000;
+    history.replaceState(null, "", location.pathname + location.search);
+    let ok = false;
+    try{ ok = !!st && st === sessionStorage.getItem("d_state"); sessionStorage.removeItem("d_state"); }catch(e){}
+    if(!ok){ $("lerr").textContent = "Discord sign-in could not be verified. Try again."; return; }
+    try{ const m = await discordVerify(tok); D = {name:m.name, id:m.id, token:tok, exp}; $("u").value = D.name; $("lerr").textContent = "Verified with Discord. Enter the password."; }
+    catch(e){ $("lerr").textContent = e.message; }
+    return;
+  }
+  let ss = null;
+  try{ ss = JSON.parse(localStorage.getItem("adm_session") || "null"); }catch(e){}
+  if(!ss || ss.h !== CRED_HASH) return;
+  $("login").classList.add("hide");
+  try{
+    if(dLive()){
+      if(!ss.dt || Date.now() > ss.exp) throw new Error("Discord sign-in expired. Sign in again.");
+      ss.u = (await discordVerify(ss.dt)).name;
+    }
+    token = ss.t || ""; me = ss.u; D = {name:ss.u, id:ss.id, token:ss.dt, exp:ss.exp};
+    $("whoName").textContent = me; $("app").classList.remove("hide"); $("bar").classList.remove("hide");
+    renderCats(); renderPicker(); renderSum();
+  }catch(e){
+    $("login").classList.remove("hide"); $("lerr").textContent = e.message;
+    try{ localStorage.removeItem("adm_session"); }catch(x){}
+  }
+})();
+</script>
+</body>
+</html>
